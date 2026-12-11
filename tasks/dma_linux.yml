@@ -50,6 +50,16 @@
     - root
     - "{{ default_user }}"
   when: masquerading_address is defined
+- name: Forward all user cronjob mails to forwarding address if set
+  ansible.builtin.cron:
+    name: MAILTO
+    env: yes
+    job: "{{ forwarding_address }}"
+    user: "{{ item }}"
+  loop:
+    - root
+    - "{{ default_user }}"
+  when: forwarding_address is defined
 - name: Add masquerading to mailfrom in system crontabs
   ansible.builtin.lineinfile:
     path: "/etc/{{ item }}"
@@ -64,3 +74,17 @@
     - crontab
     - anacrontab
   when: masquerading_address is defined
+- name: Forward mail from system crontabs
+  ansible.builtin.lineinfile:
+    path: "/etc/{{ item }}"
+    line: "MAILTO={{ forwarding_address }}"
+    regexp: ".*MAILTO=.*"
+    insertbefore: "MAILFROM=.*"
+    create: yes
+    owner: root
+    group: root
+    mode: u=rw,g=r,o=r
+  loop:
+    - crontab
+    - anacrontab
+  when: forwarding_address is defined
